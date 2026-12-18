@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧠 Contabilidad Entrenable · vos enseñás, la app aprende</title>
+<style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; margin: 0; padding: 0; }
+    body {
+        background: linear-gradient(145deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+        min-height: 100vh; padding: 1.2rem; color: #e8f1f5;
+        display: flex; justify-content: center;
+    }
+    .app-container {
+        max-width: 1700px; width: 100%;
+        background: rgba(16, 32, 40, 0.78);
+        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        border-radius: 2rem;
+        box-shadow: 0 30px 60px -15px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08);
+        padding: 1.8rem;
+        border: 1px solid rgba(120, 200, 220, 0.2);
+    }
+    h1 {
+        font-size: 1.9rem; font-weight: 600; color: #b3e5fc;
+        display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap;
+        border-bottom: 2px solid #2e7d9a; padding-bottom: 0.9rem; margin-bottom: 1.3rem;
+    }
+    h1 span {
+        background: linear-gradient(135deg,#0d7377,#14a3a8);
+        color: white; font-size: 0.9rem; padding: 0.25rem 0.9rem; border-radius: 100px;
+    }
+    .tabs { display: flex; gap: 0.45rem; margin-bottom: 1.4rem; flex-wrap: wrap;
+        border-bottom: 1px solid rgba(100,180,200,0.2); padding-bottom: 0.6rem; }
+    .tab-btn {
+        background: transparent; border: 1px solid rgba(100,180,200,0.3);
+        color: #9fc9db; padding: 0.55rem 1rem; border-radius: 50px;
+        cursor: pointer; font-weight: 500; font-size: 0.83rem;
+        transition: all 0.2s; display: flex; align-items: center; gap: 0.4rem;
+    }
+    .tab-btn:hover { background: rgba(20,163,168,0.15); color: #c9eef5; }
+    .tab-btn.active {
+        background: linear-gradient(135deg,#0d7377,#14a3a8); color: white;
+        border-color: transparent; box-shadow: 0 6px 15px -4px rgba(20,163,168,0.5);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px);} to { opacity:1; transform:none;} }
+
+    .layout { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 1.5rem; }
+    @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+        background: rgba(12, 30, 38, 0.7); border-radius: 1.2rem;
+        padding: 1.3rem; border: 1px solid rgba(80,160,180,0.2);
+        box-shadow: 0 8px 20px -8px rgba(0,0,0,0.4); margin-bottom: 1rem;
+    }
+    .card-title {
+        font-size: 1.05rem; font-weight: 600; color: #7fd4e8;
+        margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem;
+        border-left: 4px solid #14a3a8; padding-left: 0.7rem;
+    }
+    .card p, .card li { color: #c1dde6; line-height: 1.55; font-size: 0.9rem; }
+    .card strong { color: #b3e5fc; }
+
+    .step {
+        background: rgba(20, 100, 120, 0.15); border-left: 4px solid #14a3a8;
+        border-radius: 0.7rem; padding: 0.8rem 1rem; margin: 0.6rem 0;
+        font-size: 0.87rem; color: #b7dce8;
+    }
+    .step-title { color: #ffd54f; font-weight: 600; display: block; margin-bottom: 0.3rem; }
+    .step code {
+        background: rgba(0,0,0,0.35); padding: 0.1rem 0.4rem;
+        border-radius: 4px; color: #6ee7b7; font-family: 'Courier New', monospace;
+    }
+    .warning-box {
+        background: rgba(200, 100, 20, 0.15); border-left: 4px solid #e09030;
+        border-radius: 0.7rem; padding: 0.7rem 1rem; margin-top: 0.7rem;
+        font-size: 0.85rem; color: #f0d0a0;
+    }
+
+    .planilla {
+        width: 100%; border-collapse: collapse; font-size: 0.82rem;
+        margin: 0.7rem 0; border-radius: 0.7rem; overflow: hidden;
+    }
+    .planilla th {
+        background: rgba(20,80,100,0.5); color: #b3e5fc;
+        padding: 0.55rem 0.7rem; text-align: left; font-weight: 600;
+        font-size: 0.76rem; letter-spacing: 0.3px;
+    }
+    .planilla th.num { text-align: right; }
+    .planilla td { padding: 0.45rem 0.7rem; border-bottom: 1px solid rgba(50,100,120,0.2); color: #c1dde6; }
+    .planilla td.num { text-align: right; font-family: 'Courier New', monospace; }
+    .planilla td.num.debit { color: #6ee7b7; }
+    .planilla td.num.credit { color: #fca5a5; }
+    .planilla tr.total td { font-weight: 700; color: #ffd54f; border-top: 2px solid rgba(255,213,79,0.4); background: rgba(255,213,79,0.05); }
+    .planilla tr.subtotal td { font-weight: 600; color: #9fc9db; background: rgba(20,163,168,0.1); border-top: 1px solid rgba(100,180,200,0.3); }
+    .planilla tr.group-header td {
+        background: rgba(20,163,168,0.2); font-weight: 700; color: #7fd4e8;
+        font-size: 0.78rem; letter-spacing: 0.5px; padding: 0.5rem 0.7rem;
+    }
+
+    .entry-form {
+        background: rgba(10, 40, 50, 0.6); border-radius: 1rem;
+        padding: 1rem; border: 1px solid rgba(80,160,180,0.25);
+    }
+    .form-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; align-items: flex-end; }
+    .form-group { flex: 1 1 100px; display: flex; flex-direction: column; }
+    .form-group label {
+        font-size: 0.66rem; font-weight: 600; color: #7fb8c8;
+        text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 0.15rem;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+        background: rgba(5,25,32,0.9); border: 1px solid rgba(80,160,180,0.4);
+        border-radius: 8px; padding: 0.5rem 0.8rem; font-size: 0.82rem;
+        color: #e8f1f5; outline: none; transition: 0.15s; width: 100%;
+        font-family: inherit;
+    }
+    .form-group textarea { resize: vertical; min-height: 60px; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+        border-color: #14a3a8; box-shadow: 0 0 0 3px rgba(20,163,168,0.2);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg,#0d7377,#14a3a8); color: white;
+        border: none; border-radius: 50px; padding: 0.55rem 1.3rem;
+        font-weight: 600; font-size: 0.8rem; cursor: pointer;
+        transition: all 0.2s; box-shadow: 0 6px 14px -4px rgba(20,163,168,0.5);
+        display: inline-flex; align-items: center; gap: 0.4rem;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 18px -4px rgba(20,163,168,0.7); }
+    .btn-secondary {
+        background: rgba(80,160,180,0.15); border: 1px solid rgba(100,180,200,0.4);
+        color: #9fc9db; border-radius: 50px; padding: 0.45rem 0.95rem;
+        font-weight: 500; font-size: 0.76rem; cursor: pointer; transition: 0.15s;
+        display: inline-flex; align-items: center; gap: 0.4rem;
+    }
+    .btn-secondary:hover { background: rgba(20,163,168,0.25); color: #e8f1f5; }
+    .btn-danger {
+        background: rgba(200,60,60,0.2); border: 1px solid rgba(220,100,100,0.5);
+        color: #fca5a5; border-radius: 50px; padding: 0.4rem 0.85rem;
+        font-weight: 500; font-size: 0.75rem; cursor: pointer; transition: 0.15s;
+        display: inline-flex; align-items: center; gap: 0.4rem;
+    }
+    .btn-danger:hover { background: rgba(220,80,80,0.3); }
+    .btn-success {
+        background: rgba(60,180,100,0.25); border: 1px solid rgba(100,220,140,0.5);
+        color: #6ee7b7; border-radius: 50px; padding: 0.4rem 0.85rem;
+        font-weight: 500; font-size: 0.75rem; cursor: pointer; transition: 0.15s;
+        display: inline-flex; align-items: center; gap: 0.4rem;
+    }
+    .btn-success:hover { background: rgba(60,180,100,0.4); }
+    .error-msg { color: #fca5a5; font-size: 0.8rem; min-height: 1.1rem; margin-top: 0.3rem; font-weight: 500; }
+    .success-msg { color: #6ee7b7; font-size: 0.8rem; min-height: 1.1rem; margin-top: 0.3rem; font-weight: 500; }
+    .flex-row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+    .flex-between { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.7rem; }
+    .kpi {
+        background: rgba(20, 100, 120, 0.2); border-radius: 0.7rem;
+        padding: 0.6rem 0.8rem; text-align: center;
+    }
+    .kpi .label { font-size: 0.66rem; color: #7fb8c8; text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi .value { font-size: 1rem; font-weight: 700; color: #ffd54f; font-family: 'Courier New', monospace; }
+
+    .chip {
+        display: inline-flex; align-items: center; gap: 0.3rem;
+        padding: 0.2rem 0.6rem; border-radius: 30px;
+        font-size: 0.72rem; font-weight: 600; margin: 0.15rem;
+        border: 1px solid rgba(20,163,168,0.4);
+        background: rgba(20,163,168,0.15); color: #7fd4e8;
+    }
+    .chip.activo { background: rgba(110,231,183,0.15); color: #6ee7b7; border-color: rgba(110,231,183,0.4); }
+    .chip.pasivo { background: rgba(252,165,165,0.15); color: #fca5a5; border-color: rgba(252,165,165,0.4); }
+    .chip.patrimonio { background: rgba(255,213,79,0.15); color: #ffd54f; border-color: rgba(255,213,79,0.4); }
+    .chip.ingreso { background: rgba(179,229,252,0.15); color: #b3e5fc; border-color: rgba(179,229,252,0.4); }
+    .chip.gasto { background: rgba(240,160,240,0.15); color: #f0a0f0; border-color: rgba(240,160,240,0.4); }
+    .chip .del { cursor: pointer; color: #ff9a9a; font-weight: 700; margin-left: 0.2rem; }
+
+    .empty-state {
+        text-align: center; padding: 1.5rem; color: #5a8a9a;
+        font-style: italic; font-size: 0.85rem;
+    }
+
+    .log-entry {
+        background: rgba(5,25,32,0.6); border-left: 3px solid #14a3a8;
+        border-radius: 0.5rem; padding: 0.55rem 0.8rem; margin-bottom: 0.4rem;
+        font-size: 0.8rem; color: #c1dde6;
+    }
+    .log-entry .time { color: #5a8a9a; font-size: 0.7rem; font-family: 'Courier New', monospace; }
+    .log-entry.learn { border-left-color: #ffd54f; }
+    .log-entry.exec { border-left-color: #6ee7b7; }
+    .log-entry.error { border-left-color: #fca5a5; }
+
+    .cuenta-item {
+        display: flex; justify-content: space-between; align-items: center;
+        background: rgba(5,25,32,0.6); border-radius: 0.6rem;
+        padding: 0.5rem 0.8rem; margin-bottom: 0.35rem;
+        border: 1px solid rgba(80,160,180,0.2);
+        font-size: 0.85rem;
+    }
+    .cuenta-item .nombre { color: #b3e5fc; font-weight: 600; }
+    .cuenta-item .meta { color: #7fb8c8; font-size: 0.75rem; }
+    .cuenta-item .actions { display: flex; gap: 0.3rem; }
+    .cuenta-item .actions button {
+        background: rgba(200,60,60,0.2); border: 1px solid rgba(220,100,100,0.4);
+        color: #fca5a5; border-radius: 20px; padding: 0.15rem 0.5rem;
+        font-size: 0.68rem; cursor: pointer;
+    }
+    .cuenta-item .actions button:hover { background: rgba(220,80,80,0.35); }
+
+    .rule-item {
+        background: rgba(5,25,32,0.6); border-radius: 0.6rem;
+        padding: 0.6rem 0.8rem; margin-bottom: 0.4rem;
+        border-left: 3px solid #ffd54f; font-size: 0.82rem;
+    }
+    .rule-item .cond { color: #ffd54f; font-weight: 600; }
+    .rule-item .accion { color: #6ee7b7; font-family: 'Courier New', monospace; font-size: 0.78rem; }
+    .rule-item .del { float: right; cursor: pointer; color: #ff9a9a; font-weight: 700; }
+
+    .pill {
+        display: inline-block; padding: 0.1rem 0.5rem; border-radius: 30px;
+        font-size: 0.68rem; font-weight: 600;
+        background: rgba(20,163,168,0.2); color: #7fd4e8;
+    }
+    .pill.ok { background: rgba(60,180,100,0.25); color: #6ee7b7; }
+    .pill.fail { background: rgba(200,60,60,0.25); color: #fca5a5; }
+
+    .footnote { font-size: 0.74rem; color: #5a8a9a; margin-top: 0.5rem; text-align: right;
+        border-top: 1px dashed rgba(100,180,200,0.2); padding-top: 0.5rem; }
+</style>
+</head>
+<body>
+<div class="app-container">
+    <h1>🧠 Contabilidad Entrenable <span>vos enseñás, la app aprende</span></h1>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="inicio">🏠 Inicio</button>
+        <button class="tab-btn" data-tab="cuentas">📖 Enseñar cuentas</button>
+        <button class="tab-btn" data-tab="reglas">⚙️ Enseñar reglas</button>
+        <button class="tab-btn" data-tab="planillas">📋 Enseñar planillas</button>
+        <button class="tab-btn" data-tab="ejecutar">▶️ Ejecutar</button>
+        <button class="tab-btn" data-tab="conocimiento">🧠 Conocimiento</button>
+    </div>
+
+    <!-- ============ INICIO ============ -->
+    <div class="panel active" id="panel-inicio">
+        <div class="layout">
+            <div>
+                <div class="card">
+                    <div class="card-title">🎓 ¿Cómo funciona?</div>
+                    <p>Esta app <strong>no sabe contabilidad por sí sola</strong>. Vos le enseñás lo que sabe:</p>
+                    <div class="step">
+                        <span class="step-title">El flujo</span>
+                        <ol>
+                            <li><strong>📖 Enseñar cuentas:</strong> creás las cuentas (nombre, grupo, saldo natural, etc.).</li>
+                            <li><strong>⚙️ Enseñar reglas:</strong> le decís qué hacer ante situaciones (ej: "si se compra mercadería al contado → Debe Mercaderías / Haber Caja").</li>
+                            <li><strong>📋 Enseñar planillas:</strong> definís las planillas que querés que la app arme (Diario, Mayor, Balance, etc.).</li>
+                            <li><strong>▶️ Ejecutar:</strong> le das una situación y la app <strong>aplica lo aprendido</strong> para generar los asientos y las planillas.</li>
+                        </ol>
+                    </div>
+                    <div class="warning-box">
+                        ⚠️ <strong>Sin enseñarle nada, la app no hace nada.</strong> Todo lo que ves en "Ejecutar" sale de lo que vos cargaste acá.
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📊 Estado actual del aprendizaje</div>
+                    <div class="kpi-grid">
+                        <div class="kpi"><div class="label">Cuentas enseñadas</div><div class="value" id="homeCuentas">0</div></div>
+                        <div class="kpi"><div class="label">Reglas enseñadas</div><div class="value" id="homeReglas">0</div></div>
+                        <div class="kpi"><div class="label">Planillas definidas</div><div class="value" id="homePlanillas">0</div></div>
+                        <div class="kpi"><div class="label">Ejecuciones</div><div class="value" id="homeEjecuciones">0</div></div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="card">
+                    <div class="card-title">📜 Últimas acciones</div>
+                    <div id="homeLog"></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">🚀 Empezar</div>
+                    <p>Si es tu primera vez, seguí este orden:</p>
+                    <div class="step">
+                        <span class="step-title">Sugerencia</span>
+                        <ul>
+                            <li>Enseñale 5 cuentas básicas: Caja, Mercaderías, Proveedores, Ventas, Capital.</li>
+                            <li>Enseñale 2 reglas: "compra al contado" y "venta al contado".</li>
+                            <li>Definí la planilla "Libro Diario".</li>
+                            <li>Andá a <strong>▶️ Ejecutar</strong> y dale una situación.</li>
+                            <li>Vas a ver cómo la app <strong>razona con lo que le enseñaste</strong>.</li>
+                        </ul>
+                    </div>
+                    <div class="flex-row" style="margin-top:0.6rem;">
+                        <button class="btn-secondary" id="loadDemoBtn">🧪 Cargar ejemplo mínimo</button>
+                        <button class="btn-danger" id="resetAllBtn">🗑️ Borrar todo lo enseñado</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ ENSEÑAR CUENTAS ============ -->
+    <div class="panel" id="panel-cuentas">
+        <div class="layout">
+            <div>
+                <div class="card">
+                    <div class="card-title">📖 Enseñarle una cuenta nueva</div>
+                    <p>Cada cuenta que le enseñás queda en su "conocimiento". La app la usará cuando ejecute situaciones.</p>
+                    <div class="entry-form" style="margin-top:0.6rem;">
+                        <div class="form-row">
+                            <div class="form-group" style="flex:2 1 180px;">
+                                <label>Nombre de la cuenta</label>
+                                <input type="text" id="cuentaNombre" placeholder="Ej: Caja">
+                            </div>
+                            <div class="form-group" style="flex:1 1 130px;">
+                                <label>Grupo</label>
+                                <select id="cuentaGrupo">
+                                    <option value="activo">Activo</option>
+                                    <option value="pasivo">Pasivo</option>
+                                    <option value="patrimonio">Patrimonio</option>
+                                    <option value="ingreso">Ingreso</option>
+                                    <option value="gasto">Gasto</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="flex:1 1 130px;">
+                                <label>Saldo natural</label>
+                                <select id="cuentaSaldo">
+                                    <option value="deudor">Deudor</option>
+                                    <option value="acreedor">Acreedor</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group" style="flex:2 1 180px;">
+                                <label>Descripción (opcional)</label>
+                                <input type="text" id="cuentaDesc" placeholder="Ej: Dinero en efectivo">
+                            </div>
+                            <div class="form-group" style="flex:1 1 130px;">
+                                <label>Aumenta con</label>
+                                <select id="cuentaAumenta">
+                                    <option value="debe">Debe</option>
+                                    <option value="haber">Haber</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn-primary" id="addCuentaBtn">💾 Enseñarle esta cuenta</button>
+                        <div id="cuentaMsg" class="error-msg"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📚 Cuentas que ya le enseñaste</div>
+                    <div id="cuentasList"></div>
+                </div>
+            </div>
+            <div>
+                <div class="card">
+                    <div class="card-title">🧠 ¿Qué hace la app con esto?</div>
+                    <div class="step">
+                        <span class="step-title">Uso de las cuentas</span>
+                        <ul>
+                            <li>Cuando ejecutás una situación, la app <strong>busca las cuentas</strong> en su conocimiento.</li>
+                            <li>Si una cuenta no existe, <strong>no puede generar el asiento</strong> y te lo avisa.</li>
+                            <li>Con el grupo y saldo natural, la app <strong>clasifica</strong> las cuentas al armar el Balance y el Estado de Resultados.</li>
+                            <li>El campo "aumenta con" le dice a la app <strong>de qué lado</strong> registrar los aumentos.</li>
+                        </ul>
+                    </div>
+                    <div class="warning-box">
+                        ⚠️ Si le enseñás una cuenta con datos incorrectos, la app va a razonar mal. La calidad de lo que ejecuta depende de la calidad de lo que le enseñás.
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">💡 Tipos de cuentas que podés enseñarle</div>
+                    <p style="font-size:0.85rem;">Podés enseñarle cualquier cuenta que uses en tu práctica:</p>
+                    <ul style="padding-left:1.2rem; color:#c1dde6; font-size:0.82rem; line-height:1.7;">
+                        <li><strong>Activo:</strong> Caja, Banco, Mercaderías, Deudores, Maquinarias...</li>
+                        <li><strong>Pasivo:</strong> Proveedores, Sueldos a pagar, IVA Débito...</li>
+                        <li><strong>Patrimonio:</strong> Capital, Reservas, Resultados...</li>
+                        <li><strong>Ingreso:</strong> Ventas, Intereses ganados...</li>
+                        <li><strong>Gasto:</strong> Alquileres, Sueldos, Costo de ventas...</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ ENSEÑAR REGLAS ============ -->
+    <div class="panel" id="panel-reglas">
+        <div class="layout">
+            <div>
+                <div class="card">
+                    <div class="card-title">⚙️ Enseñarle una regla contable</div>
+                    <p>Una regla le dice a la app: <em>"cuando pase X, registrá Debe en la cuenta A y Haber en la cuenta B"</em>.</p>
+                    <div class="entry-form" style="margin-top:0.6rem;">
+                        <div class="form-row">
+                            <div class="form-group" style="flex:2 1 180px;">
+                                <label>Nombre de la situación</label>
+                                <input type="text" id="reglaNombre" placeholder="Ej: Compra de mercadería al contado">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group" style="flex:1 1 140px;">
+                                <label>Cuenta que se debita</label>
+                                <input type="text" id="reglaDebe" placeholder="Ej: Mercaderías">
+                            </div>
+                            <div class="form-group" style="flex:1 1 140px;">
+                                <label>Cuenta que se acredita</label>
+                                <input type="text" id="reglaHaber" placeholder="Ej: Caja">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group" style="flex:2 1 180px;">
+                                <label>Fórmula del importe (opcional, usa "monto")</label>
+                                <input type="text" id="reglaFormula" placeholder="monto (o monto * 1.21, etc.)" value="monto">
+                            </div>
+                        </div>
+                        <button class="btn-primary" id="addReglaBtn">💾 Enseñarle esta regla</button>
+                        <div id="reglaMsg" class="error-msg"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📚 Reglas que ya le enseñaste</div>
+                    <div id="reglasList"></div>
+                </div>
+            </div>
+            <div>
+                <div class="card">
+                    <div class="card-title">🧠 ¿Cómo razona la app con reglas?</div>
+                    <div class="step">
+                        <span class="step-title">Ejemplo de ejecución</span>
+                        <p style="font-size:0.82rem;">Si le enseñaste:</p>
+                        <code style="display:block; background:rgba(0,0,0,0.3); padding:0.4rem; border-radius:6px; font-size:0.78rem; margin:0.3rem 0;">
+Regla: "Compra al contado"<br>
+Debe: Mercaderías · Haber: Caja · Importe: monto
+                        </code>
+                        <p style="font-size:0.82rem;">Y en "Ejecutar" le das la situación <em>"Compra al contado por 5000"</em>, la app genera:</p>
+                        <table class="planilla" style="margin-top:0.3rem; font-size:0.78rem;">
+                            <thead><tr><th>Cuenta</th><th class="num">Debe</th><th class="num">Haber</th></tr></thead>
+                            <tbody>
+                                <tr><td>Mercaderías</td><td class="num debit">5.000,00</td><td class="num">—</td></tr>
+                                <tr><td>Caja</td><td class="num">—</td><td class="num credit">5.000,00</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="step">
+                        <span class="step-title">Fórmula del importe</span>
+                        <p style="font-size:0.82rem;">Podés usar expresiones simples con la variable <code>monto</code>:</p>
+                        <ul>
+                            <li><code>monto</code> → usa el monto tal cual.</li>
+                            <li><code>monto * 1.21</code> → agrega 21% de IVA.</li>
+                            <li><code>monto * 0.5</code> → mitad del monto.</li>
+                        </ul>
+                    </div>
+                    <div class="warning-box">
+                        ⚠️ Las cuentas que uses en la regla deben estar <strong>enseñadas</strong> en la pestaña de Cuentas. Si no, la app no puede ejecutarla.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ ENSEÑAR PLANILLAS ============ -->
+    <div class="panel" id="panel-planillas">
+        <div class="layout">
+            <div>
+                <div class="card">
+                    <div class="card-title">📋 Enseñarle qué planilla armar</div>
+                    <p>Le decís qué tipo de planilla querés que la app genere cuando ejecute situaciones.</p>
+                    <div class="entry-form" style="margin-top:0.6rem;">
+                        <div class="form-row">
+                            <div class="form-group" style="flex:2 1 200px;">
+                                <label>Nombre de la planilla</label>
+                                <input type="text" id="planillaNombre" placeholder="Ej: Libro Diario 2024">
+                            </div>
+                            <div class="form-group" style="flex:1 1 150px;">
+                                <label>Tipo</label>
+                                <select id="planillaTipo">
+                                    <option value="diario">Libro Diario</option>
+                                    <option value="mayor">Libro Mayor</option>
+                                    <option value="balance">Balance General</option>
+                                    <option value="resultados">Estado de Resultados</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group" style="flex:1 1 100%;">
+                                <label>Columnas (separadas por coma, o dejalo vacío para usar las por defecto)</label>
+                                <input type="text" id="planillaColumnas" placeholder="Ej: fecha,cuenta,debe,haber">
+                            </div>
+                        </div>
+                        <button class="btn-primary" id="addPlanillaBtn">💾 Enseñarle esta planilla</button>
+                        <div id="planillaMsg" class="error-msg"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📚 Planillas que ya le enseñaste</div>
+                    <div id="planillasList"></div>
+                </div>
+            </div>
+            <div>
+                <div class="card">
+                    <div class="card-title">🧠 ¿Qué hace la app con esto?</div>
+                    <div class="step">
+                        <span class="step-title">Uso de las planillas</span>
+                        <ul>
+                            <li>Cuando ejecutás una situación, la app <strong>arma las planillas</strong> que le enseñaste.</li>
+                            <li>Cada tipo tiene una estructura por defecto:</li>
+                        </ul>
+                        <table class="planilla" style="margin-top:0.4rem; font-size:0.78rem;">
+                            <thead><tr><th>Tipo</th><th>Columnas por defecto</th></tr></thead>
+                            <tbody>
+                                <tr><td>Diario</td><td>Cuenta, Debe, Haber</td></tr>
+                                <tr><td>Mayor</td><td>Cuenta, Debe, Haber, Saldo</td></tr>
+                                <tr><td>Balance</td><td>Cuenta, Saldo</td></tr>
+                                <tr><td>Resultados</td><td>Cuenta, Importe</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="warning-box">
+                        ⚠️ Si no le enseñás ninguna planilla, la app no sabe qué mostrarte después de ejecutar. <strong>Enseñale al menos el Libro Diario.</strong>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">💡 Tip</div>
+                    <p style="font-size:0.85rem;">Podés enseñarle varias planillas del mismo tipo con nombres distintos (ej: "Diario Enero", "Diario Febrero") para organizar tu trabajo.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ EJECUTAR ============ -->
+    <div class="panel" id="panel-ejecutar">
+        <div class="layout">
+            <div>
+                <div class="card">
+                    <div class="card-title">▶️ Dale una situación y mirá cómo razona</div>
+                    <p>Escribí una situación (ej: "compra al contado por 5000") y la app buscará la regla que le enseñaste para armar los asientos y las planillas.</p>
+                    <div class="entry-form" style="margin-top:0.6rem;">
+                        <div class="form-row">
+                            <div class="form-group" style="flex:2 1 220px;">
+                                <label>Situación</label>
+                                <input type="text" id="ejecSituacion" placeholder="Ej: Compra al contado">
+                            </div>
+                            <div class="form-group" style="flex:1 1 120px;">
+                                <label>Monto</label>
+                                <input type="number" id="ejecMonto" placeholder="0" min="0" step="0.01" value="1000">
+                            </div>
+                        </div>
+                        <div class="flex-row">
+                            <button class="btn-primary" id="ejecutarBtn">⚡ Ejecutar</button>
+                            <button class="btn-secondary" id="ejecutarMultiBtn">⚡⚡ Ejecutar varias situaciones</button>
+                        </div>
+                        <div id="ejecMsg" class="error-msg"></div>
+                        <div id="ejecSuccess" class="success-msg"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📊 Resultado de la ejecución</div>
+                    <div id="resultadoEjecucion">
+                        <div class="empty-state">Todavía no ejecutaste ninguna situación.</div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="card">
+                    <div class="card-title">🧠 Reglas disponibles</div>
+                    <p style="font-size:0.85rem;">Estas son las situaciones que la app ya sabe resolver:</p>
+                    <div id="reglasDisponibles"></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📜 Historial de ejecuciones</div>
+                    <div id="ejecLog"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ CONOCIMIENTO ============ -->
+    <div class="panel" id="panel-conocimiento">
+        <div class="layout">
+            <div>
+                <div class="card">
+                    <div class="card-title">🧠 Todo lo que la app aprendió</div>
+                    <p>Este es el "cerebro" de la app. Todo lo que ves acá es lo que vos le enseñaste.</p>
+                    <div class="step">
+                        <span class="step-title">1. Cuentas</span>
+                        <div id="conocimientoCuentas"></div>
+                    </div>
+                    <div class="step">
+                        <span class="step-title">2. Reglas</span>
+                        <div id="conocimientoReglas"></div>
+                    </div>
+                    <div class="step">
+                        <span class="step-title">3. Planillas</span>
+                        <div id="conocimientoPlanillas"></div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="card">
+                    <div class="card-title">📤 Exportar / Importar conocimiento</div>
+                    <p style="font-size:0.85rem;">Podés guardar todo lo que le enseñaste y volver a cargarlo después.</p>
+                    <div class="flex-row" style="margin-top:0.6rem;">
+                        <button class="btn-primary" id="exportBtn">📤 Exportar</button>
+                        <button class="btn-secondary" id="importBtn">📥 Importar</button>
+                    </div>
+                    <div class="form-group" style="margin-top:0.6rem;">
+                        <label>JSON de conocimiento (para importar)</label>
+                        <textarea id="importArea" placeholder="Pegá acá el JSON exportado..."></textarea>
+                    </div>
+                    <div id="importMsg" class="error-msg"></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">🗑️ Resetear</div>
+                    <p style="font-size:0.85rem;">Si querés empezar de cero, borrá todo lo enseñado.</p>
+                    <button class="btn-danger" id="resetAllBtn2" style="margin-top:0.5rem;">Borrar TODO el conocimiento</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function(){
+    // ==================== ESTADO ====================
+    let cuentas = [];      // { nombre, grupo, saldoNatural, descripcion, aumenta }
+    let reglas = [];       // { id, nombre, debe, haber, formula }
+    let planillas = [];    // { id, nombre, tipo, columnas }
+    let log = [];          // { time, tipo, msg }
+    let ejecuciones = [];  // { situacion, monto, asientos, resultados }
+
+    const fmt = n => new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',minimumFractionDigits:2}).format(n||0);
+    const $ = id => document.getElementById(id);
+    const escapeHtml = t => { const d=document.createElement('div'); d.textContent=t; return d.innerHTML; };
+
+    // ==================== LOG ====================
+    function addLog(tipo, msg){
+        const now = new Date();
+        const time = now.toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+        log.unshift({ time, tipo, msg });
+        if(log.length > 50) log.pop();
+        renderLog();
+    }
+    function renderLog(){
+        const el = $('homeLog');
+        if(log.length === 0){
+            el.innerHTML = '<div class="empty-state">Sin acciones aún.</div>';
+            return;
+        }
+        el.innerHTML = log.slice(0, 10).map(l => `
+            <div class="log-entry ${l.tipo}">
+                <div class="time">${l.time}</div>
+                ${escapeHtml(l.msg)}
+            </div>
+        `).join('');
+    }
+
+    // ==================== TABS ====================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+            document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+            btn.classList.add('active');
+            $('panel-'+btn.dataset.tab).classList.add('active');
+            if(btn.dataset.tab === 'inicio') renderInicio();
+            if(btn.dataset.tab === 'cuentas') renderCuentasList();
+            if(btn.dataset.tab === 'reglas') renderReglasList();
+            if(btn.dataset.tab === 'planillas') renderPlanillasList();
+            if(btn.dataset.tab === 'ejecutar') renderEjecutar();
+            if(btn.dataset.tab === 'conocimiento') renderConocimiento();
+        });
+    });
+
+    // ==================== INICIO ====================
+    function renderInicio(){
+        $('homeCuentas').textContent = cuentas.length;
+        $('homeReglas').textContent = reglas.length;
+        $('homePlanillas').textContent = planillas.length;
+        $('homeEjecuciones').textContent = ejecuciones.length;
+    }
+
+    // ==================== ENSEÑAR CUENTAS ====================
+    function addCuenta(){
+        const msg = $('cuentaMsg');
+        msg.textContent = '';
+        const nombre = $('cuentaNombre').value.trim();
+        if(!nombre){ msg.textContent = '❌ La cuenta necesita un nombre.'; return; }
+        if(cuentas.some(c => c.nombre.toLowerCase() === nombre.toLowerCase())){
+            msg.textContent = '❌ Ya le enseñaste esa cuenta.';
+            return;
+        }
+        const grupo = $('cuentaGrupo').value;
+        const saldoNatural = $('cuentaSaldo').value;
+        const descripcion = $('cuentaDesc').value.trim();
+        const aumenta = $('cuentaAumenta').value;
+        cuentas.push({ nombre, grupo, saldoNatural, descripcion, aumenta });
+        addLog('learn', `📖 Le enseñé la cuenta "${nombre}" (${grupo}, saldo ${saldoNatural})`);
+        $('cuentaNombre').value = '';
+        $('cuentaDesc').value = '';
+        renderCuentasList();
+        renderInicio();
+        renderConocimiento();
+        msg.textContent = `✅ Cuenta "${nombre}" enseñada.`;
+        setTimeout(()=>{ msg.textContent = ''; }, 2000);
+    }
+
+    function renderCuentasList(){
+        const el = $('cuentasList');
+        if(cuentas.length === 0){
+            el.innerHTML = '<div class="empty-state">Todavía no le enseñaste ninguna cuenta.</div>';
+            return;
+        }
+        el.innerHTML = cuentas.map((c, i) => `
+            <div class="cuenta-item">
+                <div>
+                    <div class="nombre">${escapeHtml(c.nombre)}</div>
+                    <div class="meta">${c.grupo.toUpperCase()} · saldo ${c.saldoNatural} · aumenta con ${c.aumenta}</div>
+                </div>
+                <div class="actions">
+                    <button data-idx="${i}" class="del-cuenta">✕</button>
+                </div>
+            </div>
+        `).join('');
+        el.querySelectorAll('.del-cuenta').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const i = parseInt(btn.dataset.idx);
+                const c = cuentas[i];
+                cuentas.splice(i, 1);
+                addLog('error', `🗑️ Olvidé la cuenta "${c.nombre}"`);
+                renderCuentasList();
+                renderInicio();
+                renderConocimiento();
+            });
+        });
+    }
+
+    $('addCuentaBtn').addEventListener('click', addCuenta);
+
+    // ==================== ENSEÑAR REGLAS ====================
+    function addRegla(){
+        const msg = $('reglaMsg');
+        msg.textContent = '';
+        const nombre = $('reglaNombre').value.trim();
+        const debe = $('reglaDebe').value.trim();
+        const haber = $('reglaHaber').value.trim();
+        const formula = $('reglaFormula').value.trim() || 'monto';
+        if(!nombre){ msg.textContent = '❌ La regla necesita un nombre.'; return; }
+        if(!debe || !haber){ msg.textContent = '❌ La regla necesita cuenta de Debe y cuenta de Haber.'; return; }
+        // Validar que las cuentas estén enseñadas
+        const cuentasNombres = cuentas.map(c => c.nombre.toLowerCase());
+        if(!cuentasNombres.includes(debe.toLowerCase())){
+            msg.textContent = `❌ La cuenta "${debe}" no está enseñada. Enseñala primero en la pestaña 📖 Enseñar cuentas.`;
+            return;
+        }
+        if(!cuentasNombres.includes(haber.toLowerCase())){
+            msg.textContent = `❌ La cuenta "${haber}" no está enseñada. Enseñala primero en la pestaña 📖 Enseñar cuentas.`;
+            return;
+        }
+        reglas.push({ id: Date.now() + Math.random(), nombre, debe, haber, formula });
+        addLog('learn', `⚙️ Le enseñé la regla "${nombre}": Debe ${debe} / Haber ${haber} (importe: ${formula})`);
+        $('reglaNombre').value = '';
+        $('reglaDebe').value = '';
+        $('reglaHaber').value = '';
+        $('reglaFormula').value = 'monto';
+        renderReglasList();
+        renderInicio();
+        renderConocimiento();
+        msg.textContent = `✅ Regla "${nombre}" enseñada.`;
+        setTimeout(()=>{ msg.textContent = ''; }, 2000);
+    }
+
+    function renderReglasList(){
+        const el = $('reglasList');
+        if(reglas.length === 0){
+            el.innerHTML = '<div class="empty-state">Todavía no le enseñaste ninguna regla.</div>';
+            return;
+        }
+        el.innerHTML = reglas.map((r, i) => `
+            <div class="rule-item">
+                <span class="del" data-idx="${i}">✕</span>
+                <div class="cond">${escapeHtml(r.nombre)}</div>
+                <div class="accion">Debe: ${escapeHtml(r.debe)} · Haber: ${escapeHtml(r.haber)} · Importe: ${escapeHtml(r.formula)}</div>
+            </div>
+        `).join('');
+        el.querySelectorAll('.del').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const i = parseInt(btn.dataset.idx);
+                const r = reglas[i];
+                reglas.splice(i, 1);
+                addLog('error', `🗑️ Olvidé la regla "${r.nombre}"`);
+                renderReglasList();
+                renderInicio();
+                renderConocimiento();
+            });
+        });
+    }
+
+    $('addReglaBtn').addEventListener('click', addRegla);
+
+    // ==================== ENSEÑAR PLANILLAS ====================
+    function addPlanilla(){
+        const msg = $('planillaMsg');
+        msg.textContent = '';
+        const nombre = $('planillaNombre').value.trim();
+        const tipo = $('planillaTipo').value;
+        const columnas = $('planillaColumnas').value.trim();
+        if(!nombre){ msg.textContent = '❌ La planilla necesita un nombre.'; return; }
+        if(planillas.some(p => p.nombre.toLowerCase() === nombre.toLowerCase())){
+            msg.textContent = '❌ Ya le enseñaste una planilla con ese nombre.';
+            return;
+        }
+        planillas.push({ id: Date.now() + Math.random(), nombre, tipo, columnas });
+        addLog('learn', `📋 Le enseñé la planilla "${nombre}" (tipo: ${tipo})`);
+        $('planillaNombre').value = '';
+        $('planillaColumnas').value = '';
+        renderPlanillasList();
+        renderInicio();
+        renderConocimiento();
+        msg.textContent = `✅ Planilla "${nombre}" enseñada.`;
+        setTimeout(()=>{ msg.textContent = ''; }, 2000);
+    }
+
+    function renderPlanillasList(){
+        const el = $('planillasList');
+        if(planillas.length === 0){
+            el.innerHTML = '<div class="empty-state">Todavía no le enseñaste ninguna planilla.</div>';
+            return;
+        }
+        el.innerHTML = planillas.map((p, i) => `
+            <div class="cuenta-item">
+                <div>
+                    <div class="nombre">${escapeHtml(p.nombre)}</div>
+                    <div class="meta">${p.tipo.toUpperCase()}${p.columnas ? ' · columnas: ' + escapeHtml(p.columnas) : ''}</div>
+                </div>
+                <div class="actions">
+                    <button data-idx="${i}" class="del-planilla">✕</button>
+                </div>
+            </div>
+        `).join('');
+        el.querySelectorAll('.del-planilla').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const i = parseInt(btn.dataset.idx);
+                const p = planillas[i];
+                planillas.splice(i, 1);
+                addLog('error', `🗑️ Olvidé la planilla "${p.nombre}"`);
+                renderPlanillasList();
+                renderInicio();
+                renderConocimiento();
+            });
+        });
+    }
+
+    $('addPlanillaBtn').addEventListener('click', addPlanilla);
+
+    // ==================== EJECUTAR ====================
+    function buscarRegla(situacion){
+        const sit = situacion.toLowerCase().trim();
+        // Buscar coincidencia exacta o parcial
+        for(const r of reglas){
+            if(r.nombre.toLowerCase() === sit) return r;
+        }
+        for(const r of reglas){
+            if(sit.includes(r.nombre.toLowerCase()) || r.nombre.toLowerCase().includes(sit)) return r;
+        }
+        // Buscar por palabras clave
+        for(const r of reglas){
+            const palabras = r.nombre.toLowerCase().split(/\s+/);
+            const match = palabras.every(p => sit.includes(p));
+            if(match && palabras.length > 0) return r;
+        }
+        return null;
+    }
+
+    function evaluarFormula(formula, monto){
+        try {
+            // Reemplazar "monto" por el valor
+            let expr = formula.replace(/\bmonto\b/gi, monto);
+            // Solo permitir números, operadores y paréntesis
+            if(!/^[\d\s+\-*/().]+$/.test(expr)) return null;
+            // eslint-disable-next-line no-eval
+            const result = Function('"use strict"; return (' + expr + ')')();
+            if(typeof result !== 'number' || isNaN(result)) return null;
+            return result;
+        } catch(e){
+            return null;
+        }
+    }
+
+    function ejecutarSituacion(situacion, monto){
+        const regla = buscarRegla(situacion);
+        if(!regla){
+            return { error: `No sé cómo resolver "${situacion}". No le enseñaste ninguna regla que coincida.` };
+        }
+        const importe = evaluarFormula(regla.formula, monto);
+        if(importe === null){
+            return { error: `La fórmula "${regla.formula}" no es válida para el monto ${monto}.` };
+        }
+        // Verificar cuentas
+        const cuentasNombres = cuentas.map(c => c.nombre.toLowerCase());
+        if(!cuentasNombres.includes(regla.debe.toLowerCase())){
+            return { error: `La cuenta "${regla.debe}" no está enseñada.` };
+        }
+        if(!cuentasNombres.includes(regla.haber.toLowerCase())){
+            return { error: `La cuenta "${regla.haber}" no está enseñada.` };
+        }
+        // Generar asiento
+        const asiento = {
+            regla: regla.nombre,
+            lines: [
+                { account: regla.debe, debit: importe, credit: 0 },
+                { account: regla.haber, debit: 0, credit: importe }
+            ]
+        };
+        return { asiento, regla };
+    }
+
+    function ejecutar(){
+        const msg = $('ejecMsg');
+        const success = $('ejecSuccess');
+        msg.textContent = '';
+        success.textContent = '';
+        const situacion = $('ejecSituacion').value.trim();
+        const monto = parseFloat($('ejecMonto').value) || 0;
+        if(!situacion){ msg.textContent = '❌ Escribí una situación.'; return; }
+        if(monto <= 0){ msg.textContent = '❌ El monto debe ser mayor a 0.'; return; }
+        if(cuentas.length === 0){
+            msg.textContent = '❌ No le enseñaste ninguna cuenta. Andá a 📖 Enseñar cuentas.';
+            return;
+        }
+        if(reglas.length === 0){
+            msg.textContent = '❌ No le enseñaste ninguna regla. Andá a ⚙️ Enseñar reglas.';
+            return;
+        }
+        const res = ejecutarSituacion(situacion, monto);
+        if(res.error){
+            msg.textContent = '❌ ' + res.error;
+            addLog('error', `❌ No pude ejecutar "${situacion}": ${res.error}`);
+            return;
+        }
+        // Guardar ejecución
+        ejecuciones.push({ situacion, monto, asiento: res.asiento, regla: res.regla });
+        addLog('exec', `⚡ Ejecuté "${situacion}" por ${fmt(monto)} → Debe ${res.regla.debe} / Haber ${res.regla.haber}`);
+        success.textContent = `✅ Ejecutado: asiento generado.`;
+        renderResultadoEjecucion();
+        renderInicio();
+        renderEjecLog();
+        setTimeout(()=>{ success.textContent = ''; }, 2500);
+    }
+
+    function renderResultadoEjecucion(){
+        const el = $('resultadoEjecucion');
+        if(ejecuciones.length === 0){
+            el.innerHTML = '<div class="empty-state">Todavía no ejecutaste ninguna situación.</div>';
+            return;
+        }
+        // Mostrar el último asiento
+        const ej = ejecuciones[ejecuciones.length - 1];
+        let html = `<div class="step"><span class="step-title">Último asiento ejecutado</span>`;
+        html += `<p style="font-size:0.82rem;">Situación: <strong>${escapeHtml(ej.situacion)}</strong> · Monto: ${fmt(ej.monto)}</p>`;
+        html += `<table class="planilla" style="margin-top:0.4rem; font-size:0.8rem;"><thead><tr><th>Cuenta</th><th class="num">Debe</th><th class="num">Haber</th></tr></thead><tbody>`;
+        ej.asiento.lines.forEach(l => {
+            html += `<tr><td>${escapeHtml(l.account)}</td><td class="num debit">${l.debit > 0 ? fmt(l.debit) : '—'}</td><td class="num credit">${l.credit > 0 ? fmt(l.credit) : '—'}</td></tr>`;
+        });
+        html += `</tbody></table></div>`;
+        // Si hay planillas, mostrar la primera
+        if(planillas.length > 0){
+            const p = planillas[0];
+            html += `<div class="step" style="margin-top:0.6rem;"><span class="step-title">Planilla "${escapeHtml(p.nombre)}" (${p.tipo})</span>`;
+            if(p.tipo === 'diario'){
+                html += `<table class="planilla" style="font-size:0.78rem;"><thead><tr><th>Cuenta</th><th class="num">Debe</th><th class="num">Haber</th></tr></thead><tbody>`;
+                ej.asiento.lines.forEach(l => {
+                    html += `<tr><td>${escapeHtml(l.account)}</td><td class="num debit">${l.debit > 0 ? fmt(l.debit) : '—'}</td><td class="num credit">${l.credit > 0 ? fmt(l.credit) : '—'}</td></tr>`;
+                });
+                html += `</tbody></table>`;
+            } else if(p.tipo === 'mayor'){
+                html += `<table class="planilla" style="font-size:0.78rem;"><thead><tr><th>Cuenta</th><th class="num">Debe</th><th class="num">Haber</th><th class="num">Saldo</th></tr></thead><tbody>`;
+                ej.asiento.lines.forEach(l => {
+                    const saldo = l.debit - l.credit;
+                    html += `<tr><td>${escapeHtml(l.account)}</td><td class="num debit">${l.debit > 0 ? fmt(l.debit) : '—'}</td><td class="num credit">${l.credit > 0 ? fmt(l.credit) : '—'}</td><td class="num ${saldo>=0?'debit':'credit'}">${fmt(Math.abs(saldo))} ${saldo>=0?'D':'A'}</td></tr>`;
+                });
+                html += `</tbody></table>`;
+            } else if(p.tipo === 'balance'){
+                html += `<table class="planilla" style="font-size:0.78rem;"><thead><tr><th>Cuenta</th><th class="num">Saldo</th></tr></thead><tbody>`;
+                ej.asiento.lines.forEach(l => {
+                    const saldo = l.debit - l.credit;
+                    html += `<tr><td>${escapeHtml(l.account)}</td><td class="num ${saldo>=0?'debit':'credit'}">${fmt(Math.abs(saldo))} ${saldo>=0?'D':'A'}</td></tr>`;
+                });
+                html += `</tbody></table>`;
+            } else if(p.tipo === 'resultados'){
+                html += `<table class="planilla" style="font-size:0.78rem;"><thead><tr><th>Cuenta</th><th class="num">Importe</th></tr></thead><tbody>`;
+                ej.asiento.lines.forEach(l => {
+                    const importe = l.debit - l.credit;
+                    html += `<tr><td>${escapeHtml(l.account)}</td><td class="num ${importe>=0?'debit':'credit'}">${fmt(importe)}</td></tr>`;
+                });
+                html += `</tbody></table>`;
+            }
+            html += `</div>`;
+        } else {
+            html += `<div class="warning-box" style="margin-top:0.5rem;">⚠️ No le enseñaste ninguna planilla. Andá a 📋 Enseñar planillas para que la app sepa qué mostrarte.</div>`;
+        }
+        el.innerHTML = html;
+    }
+
+    function renderEjecutar(){
+        // Mostrar reglas disponibles
+        const el = $('reglasDisponibles');
+        if(reglas.length === 0){
+            el.innerHTML = '<div class="empty-state">No le enseñaste reglas todavía.</div>';
+        } else {
+            el.innerHTML = reglas.map(r => `
+                <div class="rule-item">
+                    <div class="cond">${escapeHtml(r.nombre)}</div>
+                    <div class="accion">Debe: ${escapeHtml(r.debe)} · Haber: ${escapeHtml(r.haber)}</div>
+                </div>
+            `).join('');
+        }
+        renderEjecLog();
+    }
+
+    function renderEjecLog(){
+        const el = $('ejecLog');
+        if(ejecuciones.length === 0){
+            el.innerHTML = '<div class="empty-state">Sin ejecuciones aún.</div>';
+            return;
+        }
+        el.innerHTML = ejecuciones.slice().reverse().map(ej => `
+            <div class="log-entry exec">
+                <div class="time">${escapeHtml(ej.situacion)} · ${fmt(ej.monto)}</div>
+                Debe ${escapeHtml(ej.regla.debe)} / Haber ${escapeHtml(ej.regla.haber)}
+            </div>
+        `).join('');
+    }
+
+    $('ejecutarBtn').addEventListener('click', ejecutar);
+
+    // Ejecutar varias situaciones de golpe
+    $('ejecutarMultiBtn').addEventListener('click', () => {
+        if(reglas.length === 0){
+            $('ejecMsg').textContent = '❌ No le enseñaste reglas todavía.';
+            return;
+        }
+        const situaciones = [
+            { sit: reglas[0].nombre, monto: 1000 },
+            { sit: reglas[0].nombre, monto: 2500 },
+            { sit: reglas[0].nombre, monto: 5000 }
+        ];
+        let ok = 0;
+        situaciones.forEach(s => {
+            const res = ejecutarSituacion(s.sit, s.monto);
+            if(!res.error){
+                ejecuciones.push({ situacion: s.sit, monto: s.monto, asiento: res.asiento, regla: res.regla });
+                ok++;
+            }
+        });
+        if(ok > 0){
+            addLog('exec', `⚡⚡ Ejecuté ${ok} situaciones de golpe con la regla "${reglas[0].nombre}"`);
+            renderResultadoEjecucion();
+            renderInicio();
+            renderEjecLog();
+            $('ejecSuccess').textContent = `✅ ${ok} situaciones ejecutadas.`;
+            setTimeout(()=>{ $('ejecSuccess').textContent = ''; }, 2500);
+        }
+    });
+
+    // ==================== CONOCIMIENTO ====================
+    function renderConocimiento(){
+        // Cuentas
+        const cc = $('conocimientoCuentas');
+        if(cuentas.length === 0){
+            cc.innerHTML = '<div class="empty-state">Sin cuentas enseñadas.</div>';
+        } else {
+            cc.innerHTML = cuentas.map(c => `<span class="chip ${c.grupo}">${escapeHtml(c.nombre)}</span>`).join('');
+        }
+        // Reglas
+        const cr = $('conocimientoReglas');
+        if(reglas.length === 0){
+            cr.innerHTML = '<div class="empty-state">Sin reglas enseñadas.</div>';
+        } else {
+            cr.innerHTML = reglas.map(r => `
+                <div class="rule-item">
+                    <div class="cond">${escapeHtml(r.nombre)}</div>
+                    <div class="accion">Debe: ${escapeHtml(r.debe)} · Haber: ${escapeHtml(r.haber)} · ${escapeHtml(r.formula)}</div>
+                </div>
+            `).join('');
+        }
+        // Planillas
+        const cp = $('conocimientoPlanillas');
+        if(planillas.length === 0){
+            cp.innerHTML = '<div class="empty-state">Sin planillas enseñadas.</div>';
+        } else {
+            cp.innerHTML = planillas.map(p => `
+                <div class="cuenta-item">
+                    <div>
+                        <div class="nombre">${escapeHtml(p.nombre)}</div>
+                        <div class="meta">${p.tipo.toUpperCase()}${p.columnas ? ' · ' + escapeHtml(p.columnas) : ''}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+
+    // Exportar
+    $('exportBtn').addEventListener('click', () => {
+        const data = { cuentas, reglas, planillas };
+        const json = JSON.stringify(data, null, 2);
+        $('importArea').value = json;
+        // Copiar al portapapeles si está disponible
+        if(navigator.clipboard){
+            navigator.clipboard.writeText(json).then(() => {
+                addLog('exec', '📤 Exporté el conocimiento al portapapeles');
+            }).catch(() => {});
+        }
+        addLog('exec', '📤 Exporté el conocimiento (visible en el área de texto)');
+    });
+
+    // Importar
+    $('importBtn').addEventListener('click', () => {
+        const msg = $('importMsg');
+        msg.textContent = '';
+        const json = $('importArea').value.trim();
+        if(!json){ msg.textContent = '❌ Pegá un JSON en el área.'; return; }
+        try {
+            const data = JSON.parse(json);
+            if(data.cuentas) cuentas = data.cuentas;
+            if(data.reglas) reglas = data.reglas;
+            if(data.planillas) planillas = data.planillas;
+            addLog('learn', `📥 Importé conocimiento: ${cuentas.length} cuentas, ${reglas.length} reglas, ${planillas.length} planillas`);
+            renderCuentasList();
+            renderReglasList();
+            renderPlanillasList();
+            renderInicio();
+            renderConocimiento();
+            msg.textContent = '✅ Conocimiento importado.';
+            msg.style.color = '#6ee7b7';
+            setTimeout(()=>{ msg.textContent = ''; msg.style.color = ''; }, 2500);
+        } catch(e){
+            msg.textContent = '❌ JSON inválido: ' + e.message;
+        }
+    });
+
+    // Reset
+    function resetAll(){
+        if(!confirm('¿Borrar TODO lo que le enseñaste? (cuentas, reglas, planillas, ejecuciones)')) return;
+        cuentas = [];
+        reglas = [];
+        planillas = [];
+        log = [];
+        ejecuciones = [];
+        addLog('error', '🗑️ Borré todo el conocimiento');
+        renderCuentasList();
+        renderReglasList();
+        renderPlanillasList();
+        renderInicio();
+        renderConocimiento();
+        renderEjecutar();
+        renderResultadoEjecucion();
+        renderInicio();
+    }
+    $('resetAllBtn').addEventListener('click', resetAll);
+    $('resetAllBtn2').addEventListener('click', resetAll);
+
+    // Demo mínimo
+    $('loadDemoBtn').addEventListener('click', () => {
+        cuentas = [];
+        reglas = [];
+        planillas = [];
+        ejecuciones = [];
+        log = [];
+        // Cuentas
+        const demoCuentas = [
+            { nombre: 'Caja', grupo: 'activo', saldoNatural: 'deudor', descripcion: 'Dinero en efectivo', aumenta: 'debe' },
+            { nombre: 'Mercaderías', grupo: 'activo', saldoNatural: 'deudor', descripcion: 'Bienes para la venta', aumenta: 'debe' },
+            { nombre: 'Proveedores', grupo: 'pasivo', saldoNatural: 'acreedor', descripcion: 'Deudas por compras', aumenta: 'haber' },
+            { nombre: 'Ventas', grupo: 'ingreso', saldoNatural: 'acreedor', descripcion: 'Ingresos por ventas', aumenta: 'haber' },
+            { nombre: 'Capital', grupo: 'patrimonio', saldoNatural: 'acreedor', descripcion: 'Aportes de socios', aumenta: 'haber' }
+        ];
+        demoCuentas.forEach(c => cuentas.push(c));
+        // Reglas
+        reglas.push({ id: Date.now() + 1, nombre: 'Compra al contado', debe: 'Mercaderías', haber: 'Caja', formula: 'monto' });
+        reglas.push({ id: Date.now() + 2, nombre: 'Venta al contado', debe: 'Caja', haber: 'Ventas', formula: 'monto' });
+        reglas.push({ id: Date.now() + 3, nombre: 'Aporte de capital', debe: 'Caja', haber: 'Capital', formula: 'monto' });
+        reglas.push({ id: Date.now() + 4, nombre: 'Compra al crédito', debe: 'Mercaderías', haber: 'Proveedores', formula: 'monto' });
+        // Planillas
+        planillas.push({ id: Date.now() + 10, nombre: 'Libro Diario', tipo: 'diario', columnas: '' });
+        planillas.push({ id: Date.now() + 11, nombre: 'Libro Mayor', tipo: 'mayor', columnas: '' });
+        planillas.push({ id: Date.now() + 12, nombre: 'Balance General', tipo: 'balance', columnas: '' });
+        addLog('learn', '🧪 Cargué un ejemplo mínimo: 5 cuentas, 4 reglas, 3 planillas');
+        renderCuentasList();
+        renderReglasList();
+        renderPlanillasList();
+        renderInicio();
+        renderConocimiento();
+        renderEjecutar();
+        alert('✅ Ejemplo mínimo cargado.\n\nAhora andá a ▶️ Ejecutar y probá con:\n• "Compra al contado" por 5000\n• "Venta al contado" por 3000\n• "Aporte de capital" por 10000');
+    });
+
+    // ==================== INICIALIZAR ====================
+    renderInicio();
+    renderCuentasList();
+    renderReglasList();
+    renderPlanillasList();
+    renderEjecutar();
+    renderResultadoEjecucion();
+    renderConocimiento();
+    renderLog();
+})();
+</script>
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta name="referrer" content="no-referrer">
+<script id="lf-privacy-shield">(function(){window.lfSafeText=function(el,v){if(!el)return;el.textContent=v==null?'':String(v);};document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest?ev.target.closest('a[href]'):null;if(!a)return;var h=a.getAttribute('href')||'';if(/^https?:///i.test(h)){var rel=new Set((a.getAttribute('rel')||'').toLowerCase().split(/s+/).filter(Boolean));rel.add('noopener');rel.add('noreferrer');a.setAttribute('rel',Array.from(rel).join(' '));}},true);try{window.eval=function(){throw new Error('eval bloqueado');};window.Function=function(){throw new Error('Function bloqueado');};}catch(e){}})();</script>
+</body>
+</html>
